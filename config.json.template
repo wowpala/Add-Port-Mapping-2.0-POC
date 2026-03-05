@@ -6,7 +6,7 @@
       "admin_url": "https://y.y.y.y:10443/",
       "api_key": "your-api-key-here",
       "vdom": "root",
-      "firewall_policy_id": "3"
+      "firewall_policy_id": "12"
     },
     {
       "name": "Shanghai",
@@ -14,7 +14,7 @@
       "admin_url": "https://y.y.y.y:10443/",
       "api_key": "your-api-key-here",
       "vdom": "root",
-      "firewall_policy_id": "3"
+      "firewall_policy_id": "14"
     },
     {
       "name": "Guangzhou",
@@ -22,7 +22,7 @@
       "admin_url": "https://y.y.y.y:10443/",
       "api_key": "your-api-key-here",
       "vdom": "root",
-      "firewall_policy_id": "3"
+      "firewall_policy_id": "8"
     }
   ]
 }

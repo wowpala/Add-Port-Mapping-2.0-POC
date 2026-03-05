@@ -3,6 +3,7 @@ config.json
 portmapping.csv
 *.key
 *.pem
+.env
 
 # Logs
 logs/

@@ -12,7 +12,14 @@
 uv sync
 ```
 
-### 2. 配置文件
+### 2. 初始化环境配置
+
+创建 `.env` 文件保存可能需要的全局环境变量（如需）：
+```powershell
+Copy-Item .env.example .env
+```
+
+### 3. FortiGate POP 配置
 
 复制 `config.json.template` 为 `config.json`，填入 POP 基础设施信息:
 
@@ -21,45 +28,48 @@ uv sync
   "pops": [
     {
       "name": "Beijing",
-      "extip": "外部IP",
-      "admin_url": "https://管理IP:端口/",
-      "api_key": "API密钥",
+      "extip": "x.x.x.x",
+      "admin_url": "https://y.y.y.y:10443/",
+      "api_key": "your-api-key-here",
       "vdom": "root",
-      "firewall_policy_id": "策略ID"
+      "firewall_policy_id": "12"
     }
   ]
 }
 ```
 
-### 3. 端口映射
+### 4. 端口映射定义
 
 复制 `portmapping.csv.sample` 为 `portmapping.csv`，填入租户参数:
 
-- **Tenant Prefix**: 租户前缀（如 T1、T2），只需首行填写
-- **各 POP Mapped IP 列**: 对应 POP 的映射 IP，只需首行填写
+- **Tenant Prefix**: 租户前缀（如 T1-EMS），在第二行的对应列填写。
+- **各 POP Mapped IP 列**: 对应 POP 的映射内网 IP（如 `10.0.x.x`），在第二行的对应列填写。
 
 ```csv
 Service Port,Protocol,External Port,Mapped Port,Tenant Prefix,Beijing Mapped IP,Shanghai Mapped IP,Guangzhou Mapped IP
-IPsec VPN user IKE SAML authentication port,TCP,1056,1001,T1,10.0.x.x,10.0.x.x,10.0.x.x
-Wireless controller control channel port,UDP,1071,5246,,,,
+IPsec VPN user IKE SAML authentication port,TCP,1076,1001,T1-EMS,10.0.x.x,10.0.x.x,10.0.x.x
+Wireless controller control channel port,UDP,1091,5246,,,,
 ...
 ```
 
-VIP Group 名称由 `{Tenant Prefix}-SASE-services` 自动生成。
+说明：VIP Group 名称将会由 `{Tenant Prefix}-SASE-services` 自动生成。
 
-### 4. 运行程序
+### 5. 运行程序
 
 ```powershell
 uv run python main.py
 ```
 
-### 5. 选择POP
+### 6. 选择需要下发的 POP
 
-```
+```text
+============================================================
+可用的POP节点:
+============================================================
 1. Beijing         - x.x.x.x
-2. Shanghai        - x.x.x.x
-3. Guangzhou       - x.x.x.x
+...
 4. 全部POP
+============================================================
 
 请输入要配置的POP编号(多个用逗号分隔,例如: 1,2):
 ```
@@ -68,11 +78,12 @@ uv run python main.py
 - 多个: `1,2`
 - 全部: `4`
 
-### 6. 查看结果
+### 7. 查看结果
 
-```
+```text
 POP: Beijing
   - VIP创建成功: 6
+  - VIP创建失败: 0
   - VIP Group创建: ✅ 成功
   - 防火墙策略更新: ✅ 成功
 ```
@@ -81,9 +92,15 @@ POP: Beijing
 
 每个POP将配置:
 
-- **6个VIP**: 根据 `portmapping.csv` 生成
-- **1个VIP Group**: 包含所有VIP
-- **防火墙策略**: 将VIP Group添加到指定策略
+- **VIP (覆盖更新)**: 根据 `portmapping.csv` 映射行生成。
+- **VIP Group (覆盖更新)**: 包含所有生成的 VIP。
+- **防火墙策略**: 将 VIP Group 追加到指定 `firewall_policy_id` 的策略 `dstaddr` （访问目标）中。
+
+## 核心结构
+
+- `main.py` - 主程序交互与任务流控制
+- `vip_manager.py` - VIP 自动格式化、组名生成等数据处理的核心
+- `fortigate_api.py` - 处理对 FortiGate 的真实请求逻辑 (CRUD / 幂等判断)
 
 ## 日志
 
@@ -91,6 +108,6 @@ POP: Beijing
 
 ## 注意事项
 
-- `config.json` 和 `portmapping.csv` 包含敏感信息，不要提交到Git
-- 首次使用建议在测试环境验证
-- 配置前备份FortiGate配置
+- `config.json`、`portmapping.csv` 和 `.env` 包含敏感配置与密钥，**已被 .gitignore 排除，切勿强制提交**。
+- 如果 VIP 已经存在，系统会进行自动覆盖更新（PUT）。如果策略中已经有该 VIP Group，会直接跳过。
+- 首次使用建议在非线上环境验证工作流。
